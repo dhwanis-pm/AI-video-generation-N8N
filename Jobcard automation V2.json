@@ -1,0 +1,494 @@
+{
+  "name": "Jobcard automation V2",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -304
+      ],
+      "id": "6fd68932-cf1c-4c7e-84f8-f8065a9f8a67",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM",
+          "mode": "list",
+          "cachedResultName": "Test feed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        -80
+      ],
+      "id": "9d5f8c80-6ad3-4edb-b451-3da9d7f5fefa",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qp4ddDu71TrVp91p",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bbab9fac-e987-472c-ad8e-ad278244e0b4",
+              "leftValue": "={{ $json.video_link }}",
+              "rightValue": "=Is not empty",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        -288
+      ],
+      "id": "5de15333-e916-45ed-b729-0897f392063b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0bf09be5-b02c-482a-aa04-168978e12351",
+              "name": "=job_card_html",
+              "value": "=<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n<title>Naukri Job Card</title>\n\n<style>\n\nhtml,body{\nmargin:0;\npadding:0;\nbackground:transparent;\nfont-family:'Inter',-apple-system,system-ui,sans-serif;\n}\n\n/* PHONE FRAME */\n\n.mobile-frame{\nposition:relative;\nwidth:375px;\nheight:750px;\nbackground:#f2f2f2;\nborder:10px solid #111;\nborder-radius:8px;\noverflow:hidden;\ndisplay:flex;\nflex-direction:column;\nalign-items:center;\n}\n\n/* CAMERA */\n\n.camera{\nposition:absolute;\ntop:10px;\nwidth:14px;\nheight:14px;\nbackground:#000;\nborder-radius:50%;\n}\n\n/* CONTENT */\n\n.content{\nwidth:100%;\npadding-top:70px;\ndisplay:flex;\nflex-direction:column;\nalign-items:center;\n}\n\n/* NAUKRI LOGO */\n\n.naukri-logo{\nwidth:230px;\nmargin-bottom:40px;\n}\n\n/* JOB CARD */\n\n.job-card{\nwidth:80%;\nbackground:#efefef;\nborder-radius:18px;\npadding:22px;\ndisplay:flex;\ngap:16px;\nalign-items:flex-start;\n}\n\n/* COMPANY LOGO */\n\n.company-logo{\nwidth:52px;\nheight:52px;\nobject-fit:contain;\n}\n\n/* TEXT */\n\n.job-title{\nfont-size:22px;\nfont-weight:700;\ncolor:#000;\nmargin:0;\nline-height:1.2;\n}\n\n.company-name{\nfont-size:18px;\nmargin-top:4px;\ncolor:#000;\n}\n\n/* EXPERIENCE ROW */\n\n.exp-row{\ndisplay:flex;\nalign-items:center;\ngap:8px;\nfont-size:15px;\ncolor:#555;\nmargin-top:10px;\n}\n\n/* BRIEFCASE ICON */\n\n.briefcase{\nwidth:30px;\nheight:30px;\nopacity:1;\n}\n\n/* CTA */\n\n.cta{\nmargin-top:40px;\nbackground:#2f6fff;\ncolor:white;\npadding:14px 36px;\nborder-radius:40px;\nfont-weight:700;\nfont-size:18px;\ndisplay:flex;\nalign-items:center;\ngap:12px;\n}\n\n.arrow{\nwidth:28px;\nheight:28px;\nbackground:white;\ncolor:#2f6fff;\nborder-radius:50%;\ndisplay:flex;\nalign-items:center;\njustify-content:center;\nfont-weight:900;\n}\n\n</style>\n</head>\n\n<body>\n\n<div class=\"mobile-frame\">\n\n<div class=\"camera\"></div>\n\n<div class=\"content\">\n\n<!-- NAUKRI LOGO -->\n\n<img src=\"https://static.naukimg.com/s/0/0/i/naukri-identity/naukri_gnb_logo.svg\"\nclass=\"naukri-logo\">\n\n\n<!-- JOB CARD -->\n\n<div class=\"job-card\">\n\n<img src=\"{{$json.logo_base64}}\" class=\"company-logo\">\n\n<div>\n\n<h2 class=\"job-title\">{{$json.Position}}</h2>\n\n<div class=\"company-name\">{{$json.title}}</div>\n\n<div class=\"exp-row\">\n\n<!-- Briefcase SVG -->\n\n<svg class=\"briefcase\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\n<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"></rect>\n<path d=\"M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"></path>\n</svg>\n\n{{$json.minimumExperience}} - {{$json.maximumExperience}} Yrs\n\n</div>\n\n</div>\n</div>\n\n\n<!-- APPLY BUTTON -->\n\n<div class=\"cta\">\nAPPLY NOW\n<div class=\"arrow\">›</div>\n</div>\n\n</div>\n</div>\n\n</body>\n</html>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        -48
+      ],
+      "id": "f07c373d-4039-4adc-bbe1-5b9e24067802",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html = $json.job_card_html;\n\n// encode safely\nconst base64 = Buffer.from(html, \"utf8\").toString(\"base64\");\n\nreturn {\n  json: {\n    ...$json,\n    html_base64: base64\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -192
+      ],
+      "id": "7637be7e-e2cc-464a-baab-71b06cbae68b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.logo_link}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "827f30c9-9145-453b-9b5f-10630e8dffda",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "html",
+              "value": "={{$json.job_card_html}}"
+            },
+            {
+              "name": "transparent",
+              "value": "true"
+            },
+            {
+              "name": "viewport_width",
+              "value": "395"
+            },
+            {
+              "name": "viewport_height",
+              "value": "770"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1408,
+        -48
+      ],
+      "id": "2ceea8f6-d81b-4c82-9b46-42d3c1c0a8e4",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "oDtOQRUKO6idHqDt",
+          "name": "Unnamed credential 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1616,
+        -48
+      ],
+      "id": "972162a2-1424-4cb1-a626-710be0c0b8f5",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const buffer = await this.helpers.getBinaryDataBuffer($itemIndex, 'data');\n\nconst base64 = buffer.toString('base64');\n\nconst mimeType = $binary.data.mimeType;\n\n$json.logo_base64 = `data:${mimeType};base64,${base64}`;\n\nreturn $json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -288
+      ],
+      "id": "48c3fd53-06ae-4833-b211-2236a200f281",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{$json.video_link.match(/id=([^&]+)/)[1]}}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1408,
+        -288
+      ],
+      "id": "98b57463-118d-4a6e-a5f6-61fc1e4296a4",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "JARjPtHZEynL1tOa",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2016,
+        -208
+      ],
+      "id": "cff5d49c-751d-4b5c-88ec-37402461e379",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of items) {\n  item.binary.video = item.binary.data;\n  delete item.binary.data;\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        -288
+      ],
+      "id": "6b2533e4-0970-44c7-8429-544332fcaed2",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of items) {\n  item.binary.overlay = item.binary.data;\n  delete item.binary.data;\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -48
+      ],
+      "id": "5811747c-c5b5-402f-ac1e-83f9008546f4",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8081/overlay",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "video",
+              "inputDataFieldName": "video"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "overlay"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2224,
+        -208
+      ],
+      "id": "27a21f66-f6e8-49ba-831a-dc937b2213f4",
+      "name": "HTTP Request4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "072437ad-1e65-4cb0-a9bb-5727d650f0e6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f46008dff3a27b70c2b0b4b0733d083f7436c37c38bc299d059eee65e06bbec4"
+  },
+  "id": "tS5sM4Z83CO89YSV",
+  "tags": []
+}
