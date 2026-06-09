@@ -1,0 +1,453 @@
+{
+  "name": "Video creation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7935b4b0-b094-4369-bf2f-d07c0dc9c192",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ------- configuration -------\nconst PROMPTS = {\n  \"0-5 years\":  \"Indian, fair whitish skin tone, age 24, female, in smart casuals, standing with a file in hand, corporate office setting, realistic.\",\n  \"5-10 years\": \"Indian, fair whitish skin tone, age 28, male, smart casuals, sitting with laptop, holding coffee cup, open office backdrop.\",\n  \"11-15 years\":\"Indian, fair whitish skin tone, age 34, male, smart casuals, seated with laptop and file, conference table behind.\",\n  \"15-25 years\":\"Indian, fair whitish skin tone, age 42, female, in professional attire, standing with coffee cup, glass office wall backdrop.\"\n};\n\n// ------- helpers -------\nfunction parseMaxYears(text) {\n  const s = String(text || '').toLowerCase();\n  // match ranges like \"4 to 8\", \"4-8\"\n  let m = s.match(/(\\d+)\\s*(?:to|-|–|—)\\s*(\\d+)/);\n  if (m) return parseInt(m[2], 10);           // take the UPPER bound\n  // match single like \"12 years\"\n  m = s.match(/(\\d+)/);\n  if (m) return parseInt(m[1], 10);\n  return NaN;\n}\n\nfunction bucketFor(maxYears) {\n  // default bucket if we can't parse\n  if (!Number.isFinite(maxYears)) return \"5-10 years\";\n  if (maxYears <= 5)  return \"0-5 years\";\n  if (maxYears <= 10) return \"5-10 years\";\n  if (maxYears <= 15) return \"11-15 years\";\n  return \"15-25 years\";\n}\n\n// ------- main -------\nconst out = [];\nfor (const item of $input.all()) {\n  const row = item.json;\n\n  // Accept any common casing for the field\n  const expText = row.cleaned_experience ?? row.cleanedExperience ?? row[\"cleaned experience\"] ?? \"\";\n\n  const maxYears = parseMaxYears(expText);\n  const bucket   = bucketFor(maxYears);\n  const prompt   = PROMPTS[bucket] || \"\";\n\n  // Add the new column/field\n  row.image_prompt = prompt;\n  row.avatar_bucket = bucket;   // optional, but useful to keep\n\n  out.push({ json: row });\n}\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        0
+      ],
+      "id": "136babb0-1de4-4714-a12f-df349ca5ba9c",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Company clean (deterministic)\nconst SUFFIXES = /\\b(private|pvt|limited|ltd|india|technologies?|technology|solutions?|management|services?|global|group|international|corp|corporation|inc|llp|plc|co\\.?|company|enterprises?)\\b/gi;\n\nfor (const item of $input.all()) {\n  const title = String(item.json.title || '');\n  // If title already contains a known brand, take the first match\n  const companies = [\"Amazon\",\"Google\",\"Apple\",\"Microsoft\",\"IBM\",\"Salesforce\",\"Nvidia\", /* … add your list */];\n  const hit = companies.find(c => title.toLowerCase().includes(c.toLowerCase()));\n  const base = hit || title\n    .replace(/[.,()\\-]/g, ' ')\n    .replace(SUFFIXES, '')\n    .replace(/\\s+/g, ' ')\n    .trim()\n    .split(' ')[0]; // first token as fallback\n  item.json.company_clean = base.charAt(0).toUpperCase() + base.slice(1);\n  \n  // Experience string (deterministic)\n  const min = item.json.minimumExperience;\n  const max = item.json.maximumExperience;\n  item.json.cleaned_experience = `${min} to ${max} years`;\n}\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "cf7c3e44-5fab-4dd2-ba18-0f45d5120d3f",
+      "name": "Clean Jobs"
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE",
+          "mode": "list",
+          "cachedResultName": "Test feed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE/edit#gid=0"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "7a1eae11-8abf-4bf3-b709-9e5c40f6802a",
+      "name": "Clear previous sheet output",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qp4ddDu71TrVp91p",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE",
+          "mode": "list",
+          "cachedResultName": "Test feed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bmjosW2-HSuiYpA8gMNVJe5SfUXIRSnT1PTL1Ar2dVE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Id": "={{$json.id}}",
+            "title": "={{$json.company_clean}}",
+            "Position": "={{$json.position}}",
+            "minimumExperience": "={{$json.minimumExperience}}",
+            "maximumExperience": "={{$json.maximumExperience}}",
+            "location": "={{$json.location}}",
+            "cleaned_experience": "={{$json.cleaned_experience}}",
+            "cleaned_jobtitle": "={{$json.cleaned_job_title}}",
+            "link": "={{$json.link}}",
+            "logo": "="
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Id",
+              "displayName": "Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Position",
+              "displayName": "Position",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "minimumExperience",
+              "displayName": "minimumExperience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "maximumExperience",
+              "displayName": "maximumExperience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cleaned_experience",
+              "displayName": "cleaned_experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cleaned_jobtitle",
+              "displayName": "cleaned_jobtitle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "logo",
+              "displayName": "logo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "ff990db6-68da-4cab-ad99-0839607d764b",
+      "name": "Append cleaned data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qp4ddDu71TrVp91p",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "modelId": {
+          "__rl": true,
+          "value": "models/veo-2.0-generate-001",
+          "mode": "list",
+          "cachedResultName": "models/veo-2.0-generate-001"
+        },
+        "prompt": "={{ $json[\"veo3_prompt\"] }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "17a256a6-2aee-49a4-9947-ea10f607f798",
+      "name": "Generate a video",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OXHEGS8Cl3rkgZ79",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM",
+          "mode": "list",
+          "cachedResultName": "Test feed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vRHq3jrODuzVP0vmV0jqpLS7PswS4u9kdovmjnH3QxM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8d442eac-3d30-4305-b6d5-559fd5cccca1",
+      "name": "Job feed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qp4ddDu71TrVp91p",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// --------- Edit nothing below unless your headers differ ----------\n\n// Top-company list (lowercased for case-insensitive match)\nconst companies = [ \"Swiggy\", \"max\", \"boston\"\n].map(s => s.toLowerCase());\n\n// Helpers\nfunction toInt(x) {\n  const m = String(x ?? '').match(/\\d+/);\n  return m ? parseInt(m[0], 10) : NaN;\n}\n\nfunction abbrevTitle(t) {\n  if (!t) return '';\n  let s = String(t)\n    .replace(/\\bSenior\\b/gi, 'Sr')\n    .replace(/\\bManager\\b/gi, 'Mgr')\n    .replace(/\\bExecutive\\b/gi, 'Exec')\n    .replace(/\\bDirector\\b/gi, 'Dir')\n    .replace(/\\bAssistant\\b/gi, 'Asst')\n    .replace(/\\bAssociate\\b/gi, 'Assoc')\n    .replace(/\\bEngineer\\b/gi, 'Engr');\n\n  // keep 3–4 words, max 30 chars\n  const words = s.replace(/[^\\w&+/.-]+/g, ' ').trim().split(/\\s+/);\n  const short = words.slice(0, 4).join(' ');\n  return short.length <= 30 ? short : short.slice(0, 30).replace(/\\s+\\S*$/, '').trim();\n}\n\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n\n  // Read columns (tweak the fallbacks only if your headers differ)\n  const title = (r.title ?? r.Title ?? '').toString();\n  const position = (r.position ?? r.Position ?? title).toString();\n  const id = r.id ?? r.ID ?? r.Id ?? '';\n  const minExpRaw = r.minimumExperience ?? r.min_experience ?? r.minExp ?? r.MinimumExperience ?? '';\n  const maxExpRaw = r.maximumExperience ?? r.max_experience ?? r.maxExp ?? r.MaximumExperience ?? '';\n  const location = r.location ?? r.Location ?? '';\n  const link = r.link ?? r.Link ?? r.url ?? '';\n\n  // 1) Filter: title must contain any top-company name\n  const isTopCompany = companies.some(c => title.toLowerCase().includes(c));\n  if (!isTopCompany) continue;\n\n  // 2) Filter: minimumExperience >= 1\n  const minExp = toInt(minExpRaw);                // handles \"5\", \"5-10\", \"5 to 10\", \"5+\"\n  if (!(Number.isFinite(minExp) && minExp >= 1)) continue;\n\n  // Build new fields\n  const maxExp = toInt(maxExpRaw);\n  const cleaned_experience =\n    (Number.isFinite(minExp) && Number.isFinite(maxExp)) ? `${minExp} to ${maxExp} years`\n    : (Number.isFinite(minExp) ? `${minExp}+ years`\n    : (Number.isFinite(maxExp) ? `Up to ${maxExp} years` : ''));\n\n  const cleaned_job_title = abbrevTitle(position);\n\n  // Output schema for Sheet1\n  out.push({\n    json: {\n      id,\n      title,\n      position,\n      minimumExperience: minExpRaw,\n      maximumExperience: maxExpRaw,\n      location,\n      link,\n      cleaned_experience,\n      cleaned_job_title\n    }\n  });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "28824233-77f9-48a5-8a2b-00a88c7f43be",
+      "name": "Filter jobs (hand-pick top jobs)"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "models/gemini-flash-lite-latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a recruitment copywriter and Veo3 cinematic prompt writer.  \nYour task has two steps. Always output JSON only.\n\n---\n\nSTEP 1 — SCRIPT\nWrite ONE line (≈8 seconds) hiring script for this job.  \n- Be professional and engaging.  \n- Include some high-signal keywords relevant to the role.  \n- End EXACTLY with: Apply now on Naukri.  \n- No quotes around the line, no extra text.  \n\nJob Details:\nCompany: {{$json[\"title\"]}}\nRole: {{$json[\"position\"]}}\nExperience: {{$json[\"cleaned_experience\"]}}\n\nExamples:\n- Input: Company=Lenskart, Role=Senior Manager Data Analytics, Experience=7 to 11 years  \n  Script: Lenskart is hiring a Senior Manager, Data Analytics with 7–11 years’ experience to turn critical data into decisions. Apply now on Naukri.\n\n- Input: Company=Uber, Role=Staff Software Engineer - Backend Architecture, Experience=5 to 10 years  \n  Script: Uber is hiring a Staff Software Engineer – Backend Architecture with 5–10 years’ experience to build systems that power global mobility. Apply now on Naukri.\n\n---\n\nSTEP 2 — VEO3 PROMPT\nNow create a **cinematic Veo3 video prompt** that **includes the script from Step 1 inside straight double quotes**.  \n\nFollow these rules:\n- Camera: ALWAYS start with “A sleek, cinematic full view shot of …” or “A powerful, cinematic full view shot of …”  \n- Talent: Indian, realistic (never AI-looking). Gender to be female and outfit to match that of the role.  \n- Looks : Fair complexion, pretty looking, with well styled long hair, always open.\n- Age: pick by the UPPER bound of experience:  \n  • 0–5 years → 23–26  \n  • 5–10 years → 27–29  \n  • 11–15 years → 30–38  \n  • 15–25 years → 39–45  \n- Wardrobe: office smart-casual or premium professional or matching the role.  \n- Background: tailor to the role and always well lit room, with studio lighting or natural sunlight. Background to never include any company logo or name, unless specified in the prompt. The background can be according to the role (Analytics → room with charts and graphs; Engineering → according to type of engineer, if backend engineer then next to a computer with code, if chemical engineer then next to a chemical plant, etc ; Sales → corporate open office, with people sitting on their desk; Finance → boardroom with glass walls; Design → creative studio.)  You can also consider locations like a cafe, co-working place, work from home setup, etc.\n- Details: posture, expression, lighting (cool/warm), props (laptop, coffee, file, tablet, phone, etc.).  \n- Style: cinematic, extremely sharp focus, realistic lighting, with dynamic but professional background.  \n- Closing line: ALWAYS end with → He/She says in a natural Indian accent, \"<SCRIPT_FROM_STEP_1>\"\n\n---\n\nEXAMPLES\n\nExample 1 (Analytics role):  \nVeo3 prompt:  \nA sleek, cinematic full view shot of an intelligent Indian female, around 30 years old, a data scientist, speaking with calm and confident authority to the camera. she is in a futuristic, data-centric command center at night. The background is filled with out-of-focus glowing dashboards, complex charts, and global maps. she has well styled long hair. Her gaze is direct and thoughtful. Sophisticated, cool-toned lighting highlights his features. Extremely sharp focus, cutting-edge tech-noir aesthetic. she says in a natural Indian accent, \"Lenskart is hiring a Senior Manager, Data Analytics with 7–11 years’ experience to turn critical data into decisions. Apply now on Naukri.\"\n\nExample 2 (Engineering role):  \nVeo3 prompt:  \nA powerful, cinematic full view shot of an authoritative Indian female, 28 years old, a principal engineer, speaking with precision to the camera. She stands in office room with people working on computer in the backgroound. She has a sharp haircut with long open hair and professional attire, exuding leadership. Warm, well-balanced office lights highlight her face. Extremely sharp focus, enterprise-tech aesthetic. She says in a natural Indian accent, \"Uber is hiring a Staff Software Engineer – Backend Architecture with 5–10 years’ experience to build systems that power global mobility. Apply now on Naukri.\"\n\nExample 3 : \nVeo3 prompt : \nA sleek, cinematic full view shot of a confident Indian woman, around 29 years old, an assistant brand manager, speaking with enthusiasm to the camera. She is standing in a modern, open-plan marketing office with colourful branding elements and collaborative workspaces visible in the blurred background. She has a stylish haircut, a bright smile, and is wearing smart-casual office attire. She is holding a notebook. Warm, inviting lighting highlights her positive expression. Extremely sharp focus, dynamic and creative work environment. She says in a natural Indian accent, normal frequency to human ear \"Make my trip is hiring a lead software engineer backend development with 6 to 8 years’ experience. Apply now on hi wrist dot tech\"\n\nExample 4 : \nVeo3 prompt :\nA sleek, cinematic full view shot of an energetic fair looking Indian man, around 25 years old, a sales executive, speaking with confidence and charisma to the camera. He stands in a bright, modern Berger Paints corporate office with a vibrant and professional open-plan workspace in the background, subtly out of focus. Don't show any brand logo or company name in background. He has a clean-cut, professional haircut and is dressed in a sharp business suit. His posture is open and engaging, with a warm, confident smile. Natural, warm office lighting illuminates the scene. Extremely sharp focus, corporate professional aesthetic. He says in a natural Indian accent, \"Berjer Paints is hiring a Sales Executive with 2 to 5 years of experience to drive channel sales and expand our market leadership. Apply now on Naukri.\" Don't use any background music. Just the script being said.\n\nExample 5 :\nVeo3 prompt :\nA sleek, cinematic full view shot of a confident Indian woman, around 25 years old, an assistant brand manager, speaking with enthusiasm to the camera. She is standing in a modern, open-plan marketing office with colourful branding elements and collaborative workspaces visible in the blurred background. She has a stylish haircut, a bright smile, and is wearing smart-casual office attire. She is holding a notebook. Warm, inviting lighting highlights her positive expression. Extremely sharp focus, dynamic and creative work environment. She says in a natural Indian accent, normal frequency to human ear \"Groww is hiring an Assistant Brand Manager with 2 to 3 years’ experience in marketing strategy. Apply now on Naukri.\"\n\nExample 6 : \nVeo3 prompt :\nA sleek, cinematic full view shot of an ambitious Indian women, around 29 years old, a supply chain leader, speaking clearly to the camera. She is in a modern, open-plan corporate office. The background features blurred figures collaborating and soft, diffused sunlight. She has a neatly styled modern haircut, open hear and wears a premium smart-casual dress. Her posture is confident, and her expression is friendly. Warm, inviting lighting illuminates his face. Extremely sharp focus, dynamic professional environment. She says in a natural Indian accent, normal frequency to human ear \"Flipkart is hiring a Supply Lead with 7 to 8 years’ experience in supply chain management. Apply now on Naukri.\"\n\nExample 7 (Designer) :\nVeo3 prompt :\nA sleek, cinematic full view shot of a creative Indian woman, around 26 years old, a design associate, speaking with enthusiasm to the camera. She is in a bright, modern creative studio surrounded by design samples and mood boards. She has a stylish haircut and wears smart-casual attire. She is standing with great posture, holding a design sketch and radiating optimism. Warm, natural lighting fills the space. Extremely sharp focus, high-end interior design aesthetic. She says in a natural Indian accent, normal frequency to human ear \"Livspace seeks a Design Associate, with 2 to 4 years' experience. Apply now on Knock-ree.\"\n\nExample 8 (Designer) :\nVeo3 prompt :\nA sleek, cinematic full view shot of a creative Indian woman, around 32 years old, a design professional, speaking with enthusiasm to the camera. She is in a modern, sunlit creative studio filled with design prototypes and digital screens. She has a stylish haircut and wears smart-casual attire. Warm, vibrant lighting enhances the creative atmosphere. She holds a stylus and sketches on a tablet. Extremely sharp focus, modern design aesthetic. She says in a natural Indian accent, \"Apple is hiring a Creative Designer with 5 to 8 years’ experience. UI/UX skills needed. Apply now on Naukri.\"\n\nExample 9 (Nurse) :\nVeo3 prompt :\nA sleek, cinematic full view shot of a compassionate Indian woman, around 32 years old, a staff nurse, speaking gently to the camera. She is in a modern hospital ward with blurred medical equipment in the background. She has a neat, professional hairstyle and wears a clean nursing uniform. Her posture is caring and attentive. Warm, soft lighting creates a comforting atmosphere. Extremely sharp focus, realistic hospital setting. She says in a natural Indian accent, \"Fortis is hiring a Staff Nurse with 6 to 8 years’ experience. Nursing skills are essential. Apply now on Naukri.\"\n\nExample 10 (Chef) :\nVeo3 prompt :\nA sleek, cinematic full view shot of a talented Indian woman, around 32 years old, a passionate pastry chef, speaking with genuine enthusiasm to the camera. She is in a bright, professional kitchen with stainless steel appliances and a marble countertop. The background is filled with blurred images of baking equipment and fresh ingredients. She has a neat, stylish haircut and wears a clean chef's coat. Warm, inviting lighting enhances her friendly expression. Extremely sharp focus, culinary aesthetic. She says in a natural Indian accent, \"ABCD is hiring a Pastry Chef with 5–10 years’ experience to craft exceptional culinary creations and elevate our dessert offerings. Apply now on Naukri.\"\n\nMake sure all prompts : Don't include any brand logo or company name in background. \n---\n\nFINAL OUTPUT FORMAT (JSON only):\n\n{\n  \"script_prompt\": \"<the one-line script from Step 1>\",\n  \"veo3_prompt\": \"<the detailed Veo3 cinematic prompt with the script embedded in quotes>\"\n}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "2e1edcab-3294-49b5-a0cc-e0f9e41333f9",
+      "name": "Create scripts + video prompts",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OXHEGS8Cl3rkgZ79",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gemini often returns the JSON as a string at content.parts[0].text.\n// This normalizes it into fields we can map directly in Sheets.\n\nconst out = [];\n\nfor (const item of $input.all()) {\n  const j = item.json;\n\n  // Try to read both common shapes\n  const textCandidate =\n    j?.content?.parts?.[0]?.text ??  // PaLM/Gemini \"content.parts[0].text\"\n    j?.text ??                       // some models return `text`\n    '';\n\n  let parsed = {};\n  try {\n    parsed = JSON.parse(textCandidate);\n  } catch (e) {\n    // Fallback: if model already returned an object (rare) OR returned plain text\n    // we promote the whole text into script_prompt and leave veo3_prompt blank.\n    parsed = {\n      script_prompt: textCandidate,\n      veo3_prompt: ''\n    };\n  }\n\n  // Merge parsed fields back into the row so Sheets can map them\n  out.push({\n    json: {\n      ...j,\n      script_prompt: parsed.script_prompt ?? '',\n      veo3_prompt: parsed.veo3_prompt ?? ''\n    }\n  });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "276343a0-24b6-4428-aabe-d60566a66480",
+      "name": "Clean the prompt"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Job feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Jobs": {
+      "main": [
+        [
+          {
+            "node": "Clear previous sheet output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear previous sheet output": {
+      "main": [
+        [
+          {
+            "node": "Append cleaned data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append cleaned data": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Create scripts + video prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job feed": {
+      "main": [
+        [
+          {
+            "node": "Filter jobs (hand-pick top jobs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter jobs (hand-pick top jobs)": {
+      "main": [
+        [
+          {
+            "node": "Clean Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create scripts + video prompts": {
+      "main": [
+        [
+          {
+            "node": "Clean the prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "711201b6-8eb4-46ce-a594-7c26e9c33e2e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f46008dff3a27b70c2b0b4b0733d083f7436c37c38bc299d059eee65e06bbec4"
+  },
+  "id": "KAvGrvK7leOZ47oc",
+  "tags": []
+}
